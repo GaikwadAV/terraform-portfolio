@@ -17,7 +17,7 @@ variable "transit_gateway_id" {
 variable "nfw_vpc_endpoint_ids" {
   description = "The VPC endpoints to be suppied while creating the routes to pass the traffic to network firewall"
   type        = list(string)
-  default     = ["vpce-057fdf546d0571c3d", "vpce-02c96a1ae05d06efb", "vpce-02bdd71eca7bb141b" ]
+  default     = ["vpce-057fdf546d0571c3d", "vpce-02c96a1ae05d06efb", "vpce-02bdd71eca7bb141b"]
 }
 
 ##USED TO CREATE 3 ROUTING TABLES IN NETWORK VPC AND ONLY ONE IN OTHER VPCs

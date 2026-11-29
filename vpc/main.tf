@@ -110,20 +110,18 @@ resource "aws_subnet" "tgw" {
 
 # TGW route tables
 resource "aws_route_table" "tgw" {
-  count = (
-    var.enable_tgw && var.create_tgw_subnets
-    ? (var.network_egress_vpc ? length(var.tgw_subnets) : 1)
-    : 0
-  )
+  count = var.network_egress_vpc && length(var.tgw_subnets) > 0 ? length(var.tgw_subnets) : var.create_tgw_subnets ? 1 : 0
 
   vpc_id = module.vpc.vpc_id
 
-  tags = merge(var.tags, var.tgw_route_table_tags, {
-    Name = var.network_egress_vpc
-      ? "${var.name}-tgw-${var.azs[count.index]}"
-      : "${var.name}-tgw"
-    application = "transit-gateway"
-  })
+  tags = merge(
+    var.tags,
+    {
+      Name = var.network_egress_vpc
+        ? "${var.name}-tgw-${var.azs[count.index]}"
+        : "${var.name}-tgw"
+    }
+  )
 }
 
 # Default route to Transit Gateway for non-egress VPCs
