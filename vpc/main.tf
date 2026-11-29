@@ -1,93 +1,93 @@
 ##https://registry.terraform.io/modules/terraform-aws-modules/vpc/aws/latest
 module "vpc" {
-  source = "terraform-aws-modules/vpc/aws"
+  source  = "terraform-aws-modules/vpc/aws"
   version = "~> 6.8.0"
 
-  name = var.name
-  cidr = var.cidr
+  name                  = var.name
+  cidr                  = var.cidr
   secondary_cidr_blocks = var.secondary_cidr_blocks
-  azs = var.azs
-  tags = var.tags
-  vpc_tags = var.vpc_tags
-  enable_dns_hostnames = true
-  enable_dns_support = true
+  azs                   = var.azs
+  tags                  = var.tags
+  vpc_tags              = var.vpc_tags
+  enable_dns_hostnames  = true
+  enable_dns_support    = true
 
   ## VPC FLOW LOGS RELATED VARIABLES
-  enable_flow_log = var.enable_flow_log
+  enable_flow_log           = var.enable_flow_log
   flow_log_destination_type = var.flow_log_destination_type
-  flow_log_destination_arn = var.flow_log_destination_arn
-  flow_log_traffic_type = var.flow_log_traffic_type
+  flow_log_destination_arn  = var.flow_log_destination_arn
+  flow_log_traffic_type     = var.flow_log_traffic_type
 
   # PUBLIC SUBNET RELATED VARIABLES
-  public_subnets = var.public_subnets
-  public_subnet_suffix = var.public_subnet_suffix
-  public_subnet_tags = var.public_subnet_tags
-  public_route_table_tags = var.public_route_table_tags
+  public_subnets               = var.public_subnets
+  public_subnet_suffix         = var.public_subnet_suffix
+  public_subnet_tags           = var.public_subnet_tags
+  public_route_table_tags      = var.public_route_table_tags
   public_dedicated_network_acl = var.public_dedicated_network_acl
-  public_acl_tags = var.public_acl_tags
-  map_public_ip_on_launch = var.map_public_ip_on_launch
+  public_acl_tags              = var.public_acl_tags
+  map_public_ip_on_launch      = var.map_public_ip_on_launch
 
   #INTERNET GATEWAY RELATED VARIABLES
   create_igw = var.create_igw
-  igw_tags = var.igw_tags
+  igw_tags   = var.igw_tags
 
   #VPN RELATED VARIABLES
   enable_vpn_gateway = var.enable_vpn_gateway
-  amazon_side_asn = var.amazon_side_asn
-  customer_gateways = var.customer_gateways
-  vpn_gateway_tags = var.vpn_gateway_tags
+  amazon_side_asn    = var.amazon_side_asn
+  customer_gateways  = var.customer_gateways
+  vpn_gateway_tags   = var.vpn_gateway_tags
 
   # PRIVATE SUBNET RELATED VARIABLES
-  private_subnets = var.private_subnets
-  private_subnet_suffix = var.private_subnet_suffix
-  private_subnet_tags = var.private_subnet_tags
-  private_route_table_tags = var.private_route_table_tags
+  private_subnets               = var.private_subnets
+  private_subnet_suffix         = var.private_subnet_suffix
+  private_subnet_tags           = var.private_subnet_tags
+  private_route_table_tags      = var.private_route_table_tags
   private_dedicated_network_acl = var.private_dedicated_network_acl
-  private_acl_tags = var.private_acl_tags
+  private_acl_tags              = var.private_acl_tags
 
   # NAT GATEWAY RELATED VARIABLES
-  enable_nat_gateway = var.enable_nat_gateway
-  single_nat_gateway = var.single_nat_gateway
-  one_nat_gateway_per_az = var.one_nat_gateway_per_az
+  enable_nat_gateway                 = var.enable_nat_gateway
+  single_nat_gateway                 = var.single_nat_gateway
+  one_nat_gateway_per_az             = var.one_nat_gateway_per_az
   nat_gateway_destination_cidr_block = var.nat_gateway_destination_cidr_block
-  reuse_nat_ips = var.reuse_nat_ips
-  external_nat_ip_ids = var.external_nat_ip_ids
-  nat_gateway_tags = var.nat_gateway_tags
-  nat_eip_tags = var.nat_eip_tags
+  reuse_nat_ips                      = var.reuse_nat_ips
+  external_nat_ip_ids                = var.external_nat_ip_ids
+  nat_gateway_tags                   = var.nat_gateway_tags
+  nat_eip_tags                       = var.nat_eip_tags
 
   # DATABASE SUBNET RELATED VARIABLES
-  database_subnets = var.database_subnets
-  database_subnet_suffix = var.database_subnet_suffix
-  database_subnet_tags = var.database_subnet_tags
+  database_subnets                   = var.database_subnets
+  database_subnet_suffix             = var.database_subnet_suffix
+  database_subnet_tags               = var.database_subnet_tags
   create_database_subnet_route_table = var.create_database_subnet_route_table
-  database_route_table_tags = var.database_route_table_tags
-  create_database_subnet_group = var.create_database_subnet_group
-  database_subnet_group_name = var.database_subnet_group_name
-  database_subnet_group_tags = var.database_subnet_group_tags
-  database_dedicated_network_acl= var.database_dedicated_network_acl
-  database_acl_tags = var.database_acl_tags
+  database_route_table_tags          = var.database_route_table_tags
+  create_database_subnet_group       = var.create_database_subnet_group
+  database_subnet_group_name         = var.database_subnet_group_name
+  database_subnet_group_tags         = var.database_subnet_group_tags
+  database_dedicated_network_acl     = var.database_dedicated_network_acl
+  database_acl_tags                  = var.database_acl_tags
 
   # ELASTICACHE SUBNET RELATED VARIABLES
-  elasticache_subnets = var.elasticache_subnets
-  elasticache_subnet_suffix = var.elasticache_subnet_suffix
-  elasticache_subnet_tags = var.elasticache_subnet_tags
+  elasticache_subnets                   = var.elasticache_subnets
+  elasticache_subnet_suffix             = var.elasticache_subnet_suffix
+  elasticache_subnet_tags               = var.elasticache_subnet_tags
   create_elasticache_subnet_route_table = var.create_elasticache_subnet_route_table
-  elasticache_route_table_tags = var.elasticache_route_table_tags
-  create_elasticache_subnet_group = var.create_elasticache_subnet_group
-  elasticache_subnet_group_name = var.elasticache_subnet_group_name
-  elasticache_subnet_group_tags = var.elasticache_subnet_group_tags
-  elasticache_dedicated_network_acl= var.elasticache_dedicated_network_acl
-  elasticache_acl_tags = var.elasticache_acl_tags
+  elasticache_route_table_tags          = var.elasticache_route_table_tags
+  create_elasticache_subnet_group       = var.create_elasticache_subnet_group
+  elasticache_subnet_group_name         = var.elasticache_subnet_group_name
+  elasticache_subnet_group_tags         = var.elasticache_subnet_group_tags
+  elasticache_dedicated_network_acl     = var.elasticache_dedicated_network_acl
+  elasticache_acl_tags                  = var.elasticache_acl_tags
 
   ##IPV6 RELATED VARIABLES
-  enable_ipv6 = var.enable_ipv6
-  private_subnet_ipv6_prefixes = var.private_subnet_ipv6_prefixes
-  public_subnet_ipv6_prefixes = var.public_subnet_ipv6_prefixes
-  database_subnet_ipv6_prefixes = var.database_subnet_ipv6_prefixes
-  elasticache_subnet_ipv6_prefixes = var.elasticache_subnet_ipv6_prefixes
-  private_subnet_assign_ipv6_address_on_creation = var.private_subnet_assign_ipv6_address_on_creation
-  public_subnet_assign_ipv6_address_on_creation = var.public_subnet_assign_ipv6_address_on_creation
-  database_subnet_assign_ipv6_address_on_creation = var.database_subnet_assign_ipv6_address_on_creation
+  enable_ipv6                                        = var.enable_ipv6
+  private_subnet_ipv6_prefixes                       = var.private_subnet_ipv6_prefixes
+  public_subnet_ipv6_prefixes                        = var.public_subnet_ipv6_prefixes
+  database_subnet_ipv6_prefixes                      = var.database_subnet_ipv6_prefixes
+  elasticache_subnet_ipv6_prefixes                   = var.elasticache_subnet_ipv6_prefixes
+  private_subnet_assign_ipv6_address_on_creation     = var.private_subnet_assign_ipv6_address_on_creation
+  public_subnet_assign_ipv6_address_on_creation      = var.public_subnet_assign_ipv6_address_on_creation
+  database_subnet_assign_ipv6_address_on_creation    = var.database_subnet_assign_ipv6_address_on_creation
   elasticache_subnet_assign_ipv6_address_on_creation = var.elasticache_subnet_assign_ipv6_address_on_creation
 
 }
@@ -97,9 +97,9 @@ module "vpc" {
 resource "aws_subnet" "tgw" {
   count = var.enable_tgw && var.create_tgw_subnets ? length(var.tgw_subnets) : 0
 
-  vpc_id            = module.vpc.vpc_id
-  cidr_block        = var.tgw_subnets[count.index]
-  availability_zone = length(regexall("^[a-z]{2}-", var.azs[count.index])) > 0 ? var.azs[count.index] : null
+  vpc_id               = module.vpc.vpc_id
+  cidr_block           = var.tgw_subnets[count.index]
+  availability_zone    = length(regexall("^[a-z]{2}-", var.azs[count.index])) > 0 ? var.azs[count.index] : null
   availability_zone_id = length(regexall("^[a-z]{2}-", var.azs[count.index])) == 0 ? var.azs[count.index] : null
 
   tags = merge(var.tags, var.tgw_subnet_tags, {
@@ -117,9 +117,7 @@ resource "aws_route_table" "tgw" {
   tags = merge(
     var.tags,
     {
-      Name = var.network_egress_vpc
-        ? "${var.name}-tgw-${var.azs[count.index]}"
-        : "${var.name}-tgw"
+      Name = var.network_egress_vpc ? "${var.name}-tgw-${var.azs[count.index]}" : "${var.name}-tgw"
     }
   )
 }
@@ -171,9 +169,7 @@ resource "aws_route_table_association" "tgw" {
 
   subnet_id = aws_subnet.tgw[count.index].id
 
-  route_table_id = var.network_egress_vpc
-    ? aws_route_table.tgw[count.index].id
-    : aws_route_table.tgw[0].id
+  route_table_id = var.network_egress_vpc ? aws_route_table.tgw[count.index].id : aws_route_table.tgw[0].id
 }
 
 # TGW subnet network ACL
