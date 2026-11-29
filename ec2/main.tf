@@ -25,9 +25,12 @@ module "ec2_complete" {
   enable_volume_tags = true
 
   root_block_device = {
-    encrypted = true
-    type      = "gp3"
-    size      = var.root_volume_size
+    encrypted  = var.root_volume_encrypted
+    type       = var.root_volume_type
+    size       = var.root_volume_size
+    iops       = var.root_volume_iops
+    throughput = var.root_volume_throughput
+    kms_key_id = var.root_volume_kms_key_id
   }
 
   # Additional EBS volumes
@@ -38,8 +41,8 @@ module "ec2_complete" {
   # Instance metadata configuration
   metadata_options = {
     http_endpoint               = "enabled"
-    http_tokens                 = "required"
-    http_put_response_hop_limit = 1
+    http_tokens                 = var.metadata_options_version
+    http_put_response_hop_limit = var.metadata_hop_limit
     instance_metadata_tags      = "enabled"
   }
 

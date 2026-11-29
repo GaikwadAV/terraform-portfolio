@@ -1,180 +1,193 @@
+
 variable "name" {
-  description = "Name to be used on EC2 instance created"
+  description = "Name of the EC2 instance"
   type        = string
-  default     = ""
 }
 
 variable "ami" {
-  description = "ID of AMI to use for the instance"
+  description = "AMI ID"
   type        = string
-  default     = ""
+}
+
+variable "instance_type" {
+  description = "EC2 instance type"
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "availability_zone" {
+  description = "Availability Zone"
+  type        = string
+  default     = null
+}
+
+variable "subnet_id" {
+  description = "Subnet ID"
+  type        = string
+}
+
+variable "vpc_security_group_ids" {
+  description = "Security Group IDs"
+  type        = list(string)
+  default     = []
 }
 
 variable "associate_public_ip_address" {
-  description = "Whether to associate a public IP address with an instance in a VPC"
+  description = "Associate a public IP address"
   type        = bool
   default     = false
 }
 
-variable "availability_zone" {
-  description = "AZ to start the instance in"
+variable "user_data_base64" {
+  description = "Base64 encoded user data"
+  type        = string
+  default     = null
+}
+
+variable "key_name" {
+  description = "EC2 key pair name"
+  type        = string
+  default     = null
+}
+
+variable "private_ip" {
+  description = "Private IP address"
+  type        = string
+  default     = null
+}
+
+variable "iam_instance_profile" {
+  description = "IAM instance profile name"
   type        = string
   default     = null
 }
 
 variable "disable_api_termination" {
-  description = "If true, enables EC2 Instance Termination Protection"
+  description = "Enable EC2 termination protection"
   type        = bool
   default     = false
 }
-
-
-variable "ebs_volumes" {
-  description = "Additional EBS volumes attached to the EC2 instance"
-
-  type = map(object({
-    device_name = optional(string)
-    size        = optional(number)
-    type        = optional(string, "gp3")
-    encrypted   = optional(bool, true)
-    iops        = optional(number)
-    throughput  = optional(number)
-    kms_key_id  = optional(string)
-    snapshot_id = optional(string)
-    tags        = optional(map(string), {})
-  }))
-
-  default = null
-}
-
 
 variable "ebs_optimized" {
-  description = "If true, the launched EC2 instance will be EBS-optimized"
+  description = "Enable EBS optimization"
   type        = bool
   default     = false
-}
-
-variable "hibernation" {
-  description = "If true, the launched EC2 instance will support hibernation"
-  type        = bool
-  default     = true
-}
-
-variable "iam_instance_profile" {
-  description = "IAM Instance Profile to launch the instance with. Specified as the name of the Instance Profile"
-  type        = string
-  default     = null
-}
-
-
-variable "root_volume_size" {
-  description = "Root volume size of the EC2 instance."
-  type        = string
-  default     = "20"
-}
-
-variable "instance_type" {
-  description = "The type of instance to start"
-  type        = string
-  default     = "t3.micro"
-}
-
-variable "key_name" {
-  description = "Key name of the Key Pair to use for the instance; which can be managed using the `aws_key_pair` resource"
-  type        = string
-  default     = null
-}
-
-variable "launch_template" {
-  description = "Specifies a Launch Template to configure the instance. Parameters configured on this resource will override the corresponding parameters in the Launch Template"
-  type        = map(string)
-  default     = null
-}
-
-variable "metadata_options" {
-  description = "Customize the metadata options of the instance"
-  type        = map(string)
-  default = {
-    http_endpoint               = "enabled"
-    http_tokens                 = "required"
-    http_put_response_hop_limit = 8
-    instance_metadata_tags      = "enabled"
-  }
-}
-
-variable "metadata_options_version" {
-  description = "Customize the metadata options of the instance optional/required"
-  type        = string
-  default     = "required"
-}
-
-variable "root_block_device" {
-  description = "Customize details about the root block device of the instance. See Block Devices below for details"
-  type        = list(any)
-  default     = []
-}
-
-variable "subnet_id" {
-  description = "The VPC Subnet ID to launch in"
-  type        = string
-  default     = null
-}
-
-variable "tags" {
-  description = "A mapping of tags to assign to the resource"
-  type        = map(string)
-  default     = {}
-}
-
-variable "user_data" {
-  description = "The user data to provide when launching the instance. Do not pass gzip-compressed data via this argument; see user_data_base64 instead."
-  type        = string
-  default     = null
-}
-
-variable "user_data_base64" {
-  description = "Can be used instead of user_data to pass base64-encoded binary data directly. Use this instead of user_data whenever the value is not a valid UTF-8 string. For example, gzip-encoded user data must be base64-encoded and passed via this argument to avoid corruption."
-  type        = string
-  default     = null
-}
-
-variable "volume_tags" {
-  description = "A mapping of tags to assign to the devices created by the instance at launch time"
-  type        = map(string)
-  default     = {}
 }
 
 variable "enable_volume_tags" {
-  description = "Whether to enable volume tags (if enabled it conflicts with root_block_device tags)"
+  description = "Enable volume tags"
   type        = bool
   default     = true
 }
 
-variable "vpc_security_group_ids" {
-  description = "A list of security group IDs to associate with"
-  type        = list(string)
+# Root EBS volume
+
+variable "root_volume_encrypted" {
+  description = "Encrypt the root volume"
+  type        = bool
+  default     = true
+}
+
+variable "root_volume_type" {
+  description = "Root volume type"
+  type        = string
+  default     = "gp3"
+}
+
+variable "root_volume_size" {
+  description = "Root volume size in GB"
+  type        = number
+  default     = 20
+}
+
+variable "root_volume_iops" {
+  description = "Root volume IOPS"
+  type        = number
   default     = null
 }
 
-variable "timeouts" {
-  description = "Define maximum timeout for creating, updating, and deleting EC2 instance resources"
-  type        = map(string)
-  default     = {}
+variable "root_volume_throughput" {
+  description = "Root volume throughput in MiB/s"
+  type        = number
+  default     = null
 }
-variable "private_ip" {
-  description = "Private IP address to associate with the instance in a VPC"
+
+variable "root_volume_kms_key_id" {
+  description = "KMS key ID for root volume encryption"
   type        = string
   default     = null
 }
 
+# Additional EBS volumes
+
+variable "ebs_volumes" {
+  description = "Additional EBS volumes"
+
+  type = map(object({
+    device_name                    = string
+    size                           = optional(number)
+    type                           = optional(string, "gp3")
+    encrypted                      = optional(bool, true)
+    iops                           = optional(number)
+    throughput                     = optional(number)
+    kms_key_id                     = optional(string)
+    snapshot_id                    = optional(string)
+    final_snapshot                 = optional(bool)
+    multi_attach_enabled           = optional(bool)
+    volume_initialization_rate     = optional(number)
+    outpost_arn                    = optional(string)
+    tags                           = optional(map(string), {})
+    force_detach                   = optional(bool)
+    skip_destroy                   = optional(bool)
+    stop_instance_before_detaching = optional(bool)
+  }))
+
+  default = {}
+}
+
+variable "volume_tags" {
+  description = "Tags for EBS volumes"
+  type        = map(string)
+  default     = {}
+}
+
+# Instance metadata
+
+variable "metadata_options_version" {
+  description = "IMDS token requirement"
+  type        = string
+  default     = "required"
+
+  validation {
+    condition     = contains(["optional", "required"], var.metadata_options_version)
+    error_message = "metadata_options_version must be optional or required."
+  }
+}
+
+variable "metadata_hop_limit" {
+  description = "IMDS response hop limit"
+  type        = number
+  default     = 1
+}
+
+# IPv6
+
 variable "ipv6_address_count" {
-  description = "A number of IPv6 addresses to associate with the primary network interface. Amazon EC2 chooses the IPv6 addresses from the range of your subnet"
+  description = "Number of IPv6 addresses"
   type        = number
   default     = null
 }
 
 variable "ipv6_addresses" {
-  description = "Specify one or more IPv6 addresses from the range of the subnet to associate with the primary network interface"
+  description = "Specific IPv6 addresses"
   type        = list(string)
   default     = null
+}
+
+# Tags
+
+variable "tags" {
+  description = "Tags for the EC2 instance"
+  type        = map(string)
+  default     = {}
 }
