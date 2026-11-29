@@ -1,7 +1,7 @@
 ##https://registry.terraform.io/modules/terraform-aws-modules/vpc/aws/latest
 module "vpc" {
   source = "terraform-aws-modules/vpc/aws"
-  version = "~> 3.13.0"
+  version = "~> 6.8.0"
 
   name = var.name
   cidr = var.cidr
@@ -85,7 +85,6 @@ module "vpc" {
   public_subnet_ipv6_prefixes = var.public_subnet_ipv6_prefixes
   database_subnet_ipv6_prefixes = var.database_subnet_ipv6_prefixes
   elasticache_subnet_ipv6_prefixes = var.elasticache_subnet_ipv6_prefixes
-  assign_ipv6_address_on_creation = var.assign_ipv6_address_on_creation
   private_subnet_assign_ipv6_address_on_creation = var.private_subnet_assign_ipv6_address_on_creation
   public_subnet_assign_ipv6_address_on_creation = var.public_subnet_assign_ipv6_address_on_creation
   database_subnet_assign_ipv6_address_on_creation = var.database_subnet_assign_ipv6_address_on_creation
@@ -94,97 +93,108 @@ module "vpc" {
 }
 
 #ADDITIONAL BLOCK FOR THE CREATION OF TRANSIT GATEWAY SUBNETS WHICH IS NOT SUPPORTED IN THE PUBLIC MODULE
+# Transit Gateway subnets
 resource "aws_subnet" "tgw" {
-  count = var.create_tgw_subnets == true ? length(var.azs) : 0
+  count = var.enable_tgw && var.create_tgw_subnets ? length(var.tgw_subnets) : 0
 
-  vpc_id                          = module.vpc.vpc_id
-  cidr_block                      = var.tgw_subnets[count.index]
-  availability_zone               = length(regexall("^[a-z]{2}-", element(var.azs, count.index))) > 0 ? element(var.azs, count.index) : null
-  availability_zone_id            = length(regexall("^[a-z]{2}-", element(var.azs, count.index))) == 0 ? element(var.azs, count.index) : null
+  vpc_id            = module.vpc.vpc_id
+  cidr_block        = var.tgw_subnets[count.index]
+  availability_zone = length(regexall("^[a-z]{2}-", var.azs[count.index])) > 0 ? var.azs[count.index] : null
+  availability_zone_id = length(regexall("^[a-z]{2}-", var.azs[count.index])) == 0 ? var.azs[count.index] : null
 
-  tags = merge(
-    var.tags,
-    {
-      "Name" = format(
-        "${var.name}-tgw-%s",
-        element(var.azs, count.index),
-      ),
-       application = "transit-gateway"
-    },
-  )
+  tags = merge(var.tags, var.tgw_subnet_tags, {
+    Name        = "${var.name}-tgw-${var.azs[count.index]}"
+    application = "transit-gateway"
+  })
 }
 
+# TGW route tables
 resource "aws_route_table" "tgw" {
-  count =  var.network_egress_vpc && length(var.tgw_subnets) > 0 ? length(var.tgw_subnets) : var.create_tgw_subnets == true ? 1 : 0
-  vpc_id = module.vpc.vpc_id
-   tags = merge(
-     var.tags,
-    {
-      "Name" = format(
-        "${var.name}-tgw-subnet-%s",
-        element(var.azs, count.index),
-      ),
-      "application" = "transit-gateway",
-    },
+  count = (
+    var.enable_tgw && var.create_tgw_subnets
+    ? (var.network_egress_vpc ? length(var.tgw_subnets) : 1)
+    : 0
   )
+
+  vpc_id = module.vpc.vpc_id
+
+  tags = merge(var.tags, var.tgw_route_table_tags, {
+    Name = var.network_egress_vpc
+      ? "${var.name}-tgw-${var.azs[count.index]}"
+      : "${var.name}-tgw"
+    application = "transit-gateway"
+  })
+}
+
+# Default route to Transit Gateway for non-egress VPCs
+resource "aws_route" "tgw_subnets_to_tgw" {
+  count = (
+    var.enable_tgw &&
+    var.create_tgw_subnets &&
+    !var.network_egress_vpc
+  ) ? 1 : 0
+
+  route_table_id         = aws_route_table.tgw[0].id
+  destination_cidr_block = "0.0.0.0/0"
+  transit_gateway_id     = var.transit_gateway_id
+
+  timeouts {
+    create = "5m"
+  }
+}
+
+# Default route to Network Firewall for egress VPCs
+resource "aws_route" "tgw_subnets_to_nfw" {
+  count = (
+    var.enable_tgw &&
+    var.create_tgw_subnets &&
+    var.network_egress_vpc
+  ) ? length(var.tgw_subnets) : 0
+
+  route_table_id         = aws_route_table.tgw[count.index].id
+  destination_cidr_block = "0.0.0.0/0"
+  vpc_endpoint_id        = var.nfw_vpc_endpoint_ids[count.index]
+
+  timeouts {
+    create = "5m"
+  }
 
   lifecycle {
-    ignore_changes = [tags]
-  }
-
-}
-
-#THIS WILL CREATE THE ROUTES POINTING TO TGW IN ALL VPCS EXCEPT THE INSPECTION/EGRESS VPC IN NETWORK ACCOUNT
-resource "aws_route" "tgw_subnets_to_tgw" {
-  count =  var.network_egress_vpc ?  0 : 1
-  route_table_id         = element(aws_route_table.tgw[*].id, count.index)
-  destination_cidr_block = "0.0.0.0/0"
- #transit_gateway_id = data.terraform_remote_state.tgw.outputs.network_common_transit_gateway_id #Needs to fix permission in S3 bucket to get this working.
-  transit_gateway_id =  var.transit_gateway_id
-
-  timeouts {
-    create = "5m"
+    precondition {
+      condition     = length(var.nfw_vpc_endpoint_ids) == length(var.tgw_subnets)
+      error_message = "The number of Network Firewall endpoint IDs must match the number of TGW subnets."
+    }
   }
 }
 
-#THIS WILL CREATE THE ROUTES POINTING TO NETWORK FIREWALL IN INSPECTION/EGRESS VPC IN NETWORK ACCOUNT
-resource "aws_route" "tgw_subnets_to_nfw" {
-  count =  var.network_egress_vpc && length(var.tgw_subnets) > 0 ? length(var.tgw_subnets) : 0
-  route_table_id         = element(aws_route_table.tgw[*].id, count.index)
-  destination_cidr_block = "0.0.0.0/0"
-  vpc_endpoint_id = element(var.nfw_vpc_endpoint_ids,count.index)
-  #vpc_endpoint_id = element([for vpce in tolist(module.network_common_network_firewall.firewall_status[count.index].sync_states) : vpce.attachment[count.index].endpoint_id if vpce.attachment[count.index].subnet_id == aws_subnet.network_firewall[count.index].id], 0)
-  timeouts {
-    create = "5m"
-  }
-}
-
+# Associate TGW subnets with route tables
 resource "aws_route_table_association" "tgw" {
-  count = length(var.tgw_subnets) > 0 ? length(var.tgw_subnets) : 0
+  count = var.enable_tgw && var.create_tgw_subnets ? length(var.tgw_subnets) : 0
 
-  subnet_id = element(aws_subnet.tgw[*].id, count.index)
-  route_table_id = element(
-    aws_route_table.tgw[*].id,
-    count.index,
-  )
+  subnet_id = aws_subnet.tgw[count.index].id
+
+  route_table_id = var.network_egress_vpc
+    ? aws_route_table.tgw[count.index].id
+    : aws_route_table.tgw[0].id
 }
 
+# TGW subnet network ACL
 resource "aws_network_acl" "tgw" {
-  count =  length(var.tgw_subnets) > 0 ? 1 : 0
-  vpc_id = module.vpc.vpc_id
+  count = var.enable_tgw && var.create_tgw_subnets && length(var.tgw_subnets) > 0 ? 1 : 0
+
+  vpc_id     = module.vpc.vpc_id
   subnet_ids = aws_subnet.tgw[*].id
 
-  tags = merge(
-    var.tags,
-    { Name = "${var.name}-tgw-subnets",
+  tags = merge(var.tags, var.tgw_acl_tags, {
+    Name        = "${var.name}-tgw-subnets"
     application = "transit-gateway"
-    }
-  )
+  })
 }
 
-
+# Inbound ACL rules
 resource "aws_network_acl_rule" "tgw_inbound" {
-  count = length(var.tgw_subnets) > 0 ? length(var.tgw_inbound_acl_rules) : 0
+  count = var.enable_tgw && var.create_tgw_subnets ? length(var.tgw_inbound_acl_rules) : 0
+
   network_acl_id = aws_network_acl.tgw[0].id
 
   egress          = false
@@ -197,11 +207,12 @@ resource "aws_network_acl_rule" "tgw_inbound" {
   protocol        = var.tgw_inbound_acl_rules[count.index]["protocol"]
   cidr_block      = lookup(var.tgw_inbound_acl_rules[count.index], "cidr_block", null)
   ipv6_cidr_block = lookup(var.tgw_inbound_acl_rules[count.index], "ipv6_cidr_block", null)
-
 }
 
+# Outbound ACL rules
 resource "aws_network_acl_rule" "tgw_outbound" {
-  count = length(var.tgw_subnets) > 0 ? length(var.tgw_inbound_acl_rules) : 0
+  count = var.enable_tgw && var.create_tgw_subnets ? length(var.tgw_outbound_acl_rules) : 0
+
   network_acl_id = aws_network_acl.tgw[0].id
 
   egress          = true
@@ -216,15 +227,17 @@ resource "aws_network_acl_rule" "tgw_outbound" {
   ipv6_cidr_block = lookup(var.tgw_outbound_acl_rules[count.index], "ipv6_cidr_block", null)
 }
 
-
-##ADDITIONAL RESOURCE FOR THE ADDITION OF THE ROUTE TO THE ROUTE TABLES
+# Route private subnets through TGW in non-egress VPCs
 resource "aws_route" "subnet_route_to_tgw" {
-  count =  var.network_egress_vpc && length(module.vpc.private_route_table_ids) > 0 ? 0 : length(module.vpc.private_route_table_ids)
+  count = (
+    var.enable_tgw &&
+    !var.network_egress_vpc
+  ) ? length(module.vpc.private_route_table_ids) : 0
 
-  route_table_id         = element(module.vpc.private_route_table_ids[*],count.index)
+  route_table_id         = module.vpc.private_route_table_ids[count.index]
   destination_cidr_block = "0.0.0.0/0"
- # transit_gateway_id = data.terraform_remote_state.tgw.outputs.network_common_transit_gateway_id #Needs to fix permission in S3 bucket to get this working.
-  transit_gateway_id = var.transit_gateway_id
+  transit_gateway_id     = var.transit_gateway_id
+
   timeouts {
     create = "5m"
   }

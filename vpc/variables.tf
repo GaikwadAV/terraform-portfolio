@@ -726,3 +726,9 @@ variable "elasticache_subnet_assign_ipv6_address_on_creation" {
   type        = bool
   default     = null
 }
+
+variable "enable_tgw" {
+  description = "Enable custom Transit Gateway subnet and routing resources"
+  type        = bool
+  default     = false
+}
