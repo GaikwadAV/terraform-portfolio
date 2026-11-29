@@ -28,11 +28,25 @@ variable "disable_api_termination" {
   default     = false
 }
 
-variable "ebs_block_device" {
-  description = "Additional EBS block devices to attach to the instance"
-  type        = list(map(string))
-  default     = []
+
+variable "ebs_volumes" {
+  description = "Additional EBS volumes attached to the EC2 instance"
+
+  type = map(object({
+    device_name = optional(string)
+    size        = optional(number)
+    type        = optional(string, "gp3")
+    encrypted   = optional(bool, true)
+    iops        = optional(number)
+    throughput  = optional(number)
+    kms_key_id  = optional(string)
+    snapshot_id = optional(string)
+    tags        = optional(map(string), {})
+  }))
+
+  default = null
 }
+
 
 variable "ebs_optimized" {
   description = "If true, the launched EC2 instance will be EBS-optimized"
@@ -80,7 +94,7 @@ variable "launch_template" {
 variable "metadata_options" {
   description = "Customize the metadata options of the instance"
   type        = map(string)
-  default     = {
+  default = {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
     http_put_response_hop_limit = 8
